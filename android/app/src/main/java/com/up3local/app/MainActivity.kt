@@ -11,7 +11,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.lifecycle.lifecycleScope
+import com.up3local.app.data.withAppLanguage
 import com.up3local.app.ui.MainScreen
 import com.up3local.app.ui.Up3ViewModel
 import com.up3local.app.ui.theme.Up3ExpressiveTheme
@@ -33,7 +35,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         if (hasPermissions()) viewModel.startScan()
-        else notifyUser("扫描手环需要附近设备或定位权限，请授权后重试")
+        else notifyUser(R.string.permissions_required)
     }
 
     private val createJson = registerForActivityResult(
@@ -53,7 +55,8 @@ class MainActivity : ComponentActivity() {
         else requestPermissionsLauncher.launch(permissions)
     }
 
-    private fun notifyUser(message: String) {
+    private fun notifyUser(@StringRes id: Int) {
+        val message = withAppLanguage(viewModel.uiState.value.language).getString(id)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
@@ -66,11 +69,11 @@ class MainActivity : ComponentActivity() {
                     checkNotNull(contentResolver.openOutputStream(uri, "wt"))
                         .bufferedWriter(Charsets.UTF_8).use { it.write(data) }
                 }
-                notifyUser("记录已导出")
+                notifyUser(R.string.records_exported)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                notifyUser("导出失败，请检查保存位置和可用空间")
+                notifyUser(R.string.export_failed)
             }
         }
     }

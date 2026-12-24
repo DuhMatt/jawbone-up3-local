@@ -1,47 +1,47 @@
-# Phase 2 只读采集指南
+# Phase 2 read-only probe guide
 
-[LIVE-UP3-VERIFIED] Session #1 的目标为 `UP3`，地址为 `C5:DB:80:4A:8D:A0`。
+[LIVE-UP3-VERIFIED] Session #1 targeted `UP3`. Replace `<UP3_BLE_ADDRESS>` with your band's scan result.
 
-## 1. 扫描
+## 1. Scan
 
-[UNVERIFIED-PENDING-APK] 以下步骤待在 UP3 上执行。先断开手机端连接，在仓库根目录使用已安装工具的虚拟环境运行。
+[UNVERIFIED-PENDING-APK] Disconnect the phone first. Run the following UP3 checks from the repository root using a virtual environment with the tool installed.
 
 ```powershell
 .\.venv\Scripts\python.exe -m up3_tool scan
 ```
 
-## 2. 读取标准字段
+## 2. Read standard fields
 
-[UNVERIFIED-PENDING-APK] 核对目标后执行一次，检查 `captures/` 下的 JSON 和 Markdown，保留缺失字段及原始错误。
+[UNVERIFIED-PENDING-APK] Confirm the target, run once, and review the JSON and Markdown in `captures/`. Preserve missing fields and original errors.
 
 ```powershell
-.\.venv\Scripts\python.exe -m up3_tool inspect --address C5:DB:80:4A:8D:A0
+.\.venv\Scripts\python.exe -m up3_tool inspect --address "<UP3_BLE_ADDRESS>"
 ```
 
-[UNVERIFIED-PENDING-APK] macOS 上仅在能唯一识别目标时按名称连接。
+[UNVERIFIED-PENDING-APK] On macOS, connect by name only if it uniquely identifies the band.
 
 ```sh
 .venv/bin/python -m up3_tool inspect --name UP3
 ```
 
-## 3. 可选读取私有值
+## 3. Optionally read private values
 
-[UNVERIFIED-PENDING-APK] 加入 `--read-private-readonly`，仅尝试读取工具已识别、带 `READ` 属性的非 OTA 私有特征。遇到配对提示时取消，读取失败就记录错误。
+[UNVERIFIED-PENDING-APK] Use `--read-private-readonly` to read only recognized private characteristics with the `READ` property outside OTA. Cancel pairing prompts and record any read errors.
 
 ```powershell
-.\.venv\Scripts\python.exe -m up3_tool inspect --address C5:DB:80:4A:8D:A0 --read-private-readonly
+.\.venv\Scripts\python.exe -m up3_tool inspect --address "<UP3_BLE_ADDRESS>" --read-private-readonly
 ```
 
-## 4. 用 Android nRF Connect 复核
+## 4. Cross-check with nRF Connect on Android
 
-- [ ] [UNVERIFIED-PENDING-APK] 断开电脑连接，扫描并核对名称、地址，记录时间、RSSI、连接和绑定状态。
-- [ ] [UNVERIFIED-PENDING-APK] 展开服务，按[采集清单](04-live-device-observations.md)逐项使用 `Read`，记录 UUID、属性、原始十六进制值及错误。
-- [ ] [UNVERIFIED-PENDING-APK] 只查看 `0x2902` 是否存在，禁止启用 `Notify` 或 `Indicate`。跳过 OTA 值，禁止所有写入，尤其是 `151c0002` 和 `151c3001`。
-- [ ] [UNVERIFIED-PENDING-APK] 断开连接，将本次结果作为新会话单独保存。
+- [ ] [UNVERIFIED-PENDING-APK] Disconnect the computer. Scan, confirm the name and address, and record the time, RSSI, connection state, and bond state.
+- [ ] [UNVERIFIED-PENDING-APK] Expand the services and use `Read` for each item in the [checklist](04-live-device-observations.md#read-only-checklist). Record UUIDs, properties, raw hex values, and errors.
+- [ ] [UNVERIFIED-PENDING-APK] Check only for the presence of `0x2902`. Never enable `Notify` or `Indicate`. Skip OTA values and avoid all writes, especially to `151c0002` and `151c3001`.
+- [ ] [UNVERIFIED-PENDING-APK] Disconnect and save the results as a separate session.
 
-## 5. 离线核对 APK
+## 5. Inspect the APK offline
 
-[UNVERIFIED-PENDING-APK] 将合法取得的 APK 放入 `apk_work/`，把 `<file>` 换成实际文件名，核对报告中的 UUID 和消息名。
+[UNVERIFIED-PENDING-APK] Place a legally obtained APK in `apk_work/`, replace `<file>` with its base name, and check the UUIDs and message names in the report.
 
 ```powershell
 .\.venv\Scripts\python.exe -m up3_tool analyze-apk apk_work/<file>.apk

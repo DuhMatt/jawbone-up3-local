@@ -1,8 +1,11 @@
 package com.up3local.app.ui
 
 import android.app.Application
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.up3local.app.R
 import com.up3local.app.data.*
 import com.up3local.app.sparta.*
 import java.time.Instant
@@ -15,7 +18,9 @@ import kotlinx.coroutines.sync.withLock
 data class Up3UiState(
     val isScanning: Boolean = false,
     val isBusy: Boolean = false,
-    val statusMessage: String = "等待连接手环",
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val showSyncProgress: Boolean = false,
+    val statusMessage: String = "",
     val errorMessage: String? = null,
     val discoveredDevices: List<DiscoveredDevice> = emptyList(),
     val connectedAddress: String? = null,
@@ -40,7 +45,14 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
     private val client = SpartaBleClient(application)
     private val vault = KeyVault(application)
     private val db = Up3DatabaseHelper(application)
-    private val state = MutableStateFlow(Up3UiState())
+    private val languageStore = LanguageStore(application)
+    private val initialLanguage = languageStore.load()
+    private val state = MutableStateFlow(
+        Up3UiState(
+            language = initialLanguage,
+            statusMessage = application.withAppLanguage(initialLanguage).getString(R.string.waiting_for_band),
+        )
+    )
     val uiState: StateFlow<Up3UiState> = state.asStateFlow()
 
     private val operations = Mutex()
@@ -49,10 +61,26 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
     private var batteryJob: Job? = null
     private var activeJob: Job? = null
 
+    private fun localizedContext(): Context = getApplication<Application>().withAppLanguage(state.value.language)
+
+    private fun str(@StringRes id: Int, vararg args: Any): String = localizedContext().getString(id, *args)
+
+    fun setLanguage(language: AppLanguage) {
+        languageStore.save(language)
+        val waiting = getApplication<Application>().withAppLanguage(language).getString(R.string.waiting_for_band)
+        state.update {
+            if (!it.isBusy && it.errorMessage == null && it.connectedAddress == null) {
+                it.copy(language = language, statusMessage = waiting)
+            } else {
+                it.copy(language = language)
+            }
+        }
+    }
+
     init {
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                safely("读取本地记录") { reload() }
+                safely(R.string.loading_records) { reload() }
                 awaitCancellation()
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) {
@@ -91,19 +119,20 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-    private suspend fun safely(action: String, block: suspend () -> Unit) {
+    private suspend fun safely(@StringRes action: Int, block: suspend () -> Unit) {
         try {
             block()
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
             val message = when (e) {
-                is SecurityException -> "请授予蓝牙权限后重试"
+                is SecurityException -> str(R.string.bluetooth_access_required)
                 is UiFailure -> e.reason
                 else -> {
                     val detail = e.message?.takeUnless { it.isBlank() }
-                        ?.replace(Regex("[0-9a-fA-F]{32,}"), "[已隐藏]")?.take(60)
-                    "${action}失败：${e.javaClass.simpleName}" + (detail?.let { " ($it)" } ?: "")
+                        ?.replace(Regex("[0-9a-fA-F]{32,}"), str(R.string.redacted))?.take(60)
+                    str(R.string.action_failed, str(action), e.javaClass.simpleName,
+                        detail?.let { str(R.string.error_detail, it) }.orEmpty())
                 }
             }
             state.update { it.copy(statusMessage = message, errorMessage = message) }
@@ -113,20 +142,26 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
 
     private class UiFailure(val reason: String) : Exception()
 
-    private fun perform(action: String, success: String, block: suspend () -> Unit) {
+    private fun perform(
+        @StringRes action: Int,
+        @StringRes success: Int,
+        showSyncProgress: Boolean = false,
+        block: suspend () -> Unit,
+    ) {
         viewModelScope.launch {
             operations.withLock {
                 activeJob = coroutineContext.job
                 try {
                     scanJob?.cancelAndJoin()
-                    state.update { it.copy(isBusy = true, statusMessage = "正在$action", errorMessage = null) }
+                    state.update { it.copy(isBusy = true, showSyncProgress = showSyncProgress,
+                        statusMessage = str(action), errorMessage = null) }
                     safely(action) {
                         block()
-                        state.update { if (it.errorMessage == null) it.copy(statusMessage = success) else it }
+                        state.update { if (it.errorMessage == null) it.copy(statusMessage = str(success)) else it }
                     }
                 } finally {
                     activeJob = null
-                    state.update { it.copy(isBusy = false, pairingHintVisible = false) }
+                    state.update { it.copy(isBusy = false, showSyncProgress = false, pairingHintVisible = false) }
                 }
             }
         }
@@ -137,15 +172,15 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         scanJob = viewModelScope.launch {
             state.update {
                 it.copy(isScanning = true, discoveredDevices = emptyList(),
-                    statusMessage = "正在扫描附近的手环", errorMessage = null)
+                    statusMessage = str(R.string.scanning_for_bands), errorMessage = null)
             }
             try {
-                safely("扫描") {
+                safely(R.string.scan_action) {
                     client.scan().collect { devices ->
                         state.update { it.copy(discoveredDevices = devices) }
                     }
                     reload { insertLog(ProtocolEvent.REQUEST_COMPLETE) }
-                    state.update { it.copy(statusMessage = "扫描完成，发现 ${it.discoveredDevices.size} 台设备") }
+                    state.update { it.copy(statusMessage = str(R.string.scan_complete, it.discoveredDevices.size)) }
                 }
             } finally {
                 state.update { it.copy(isScanning = false) }
@@ -173,20 +208,20 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun connectAndSync(address: String) =
-        perform("连接并同步", "同步完成") { connect(address.uppercase(), false) }
+        perform(R.string.connecting_and_syncing, R.string.sync_complete, showSyncProgress = true) { connect(address.uppercase(), false) }
 
     fun pairNewBand(address: String) =
-        perform("配对", "配对并同步完成") { connect(address.uppercase(), true) }
+        perform(R.string.pairing, R.string.pairing_complete) { connect(address.uppercase(), true) }
 
     private suspend fun connect(address: String, pair: Boolean) {
         val key = withContext(Dispatchers.IO) { vault.loadKey(address) }
         if (!pair && key == null) {
             updateKey(address)
-            throw UiFailure("未找到密钥，请先导入密钥或配对新手环")
+            throw UiFailure(str(R.string.key_missing))
         }
         if (pair && key != null) {
             updateKey(address)
-            throw UiFailure("已有保存的密钥，请使用连接并同步")
+            throw UiFailure(str(R.string.key_already_saved))
         }
         if (state.value.connectedAddress != null) {
             try {
@@ -197,12 +232,12 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         }
         updateKey(address)
         if (pair) {
-            state.update { it.copy(pairingHintVisible = true, statusMessage = "三灯循环时请长按手环直到长振动") }
+            state.update { it.copy(pairingHintVisible = true, statusMessage = str(R.string.pairing_status)) }
         }
         val session = try {
             client.connectAndHandshake(address, existingKey = key, allowKeyExchange = pair) { generated ->
                 vault.saveKey(address, generated)
-                state.update { it.copy(pairingHintVisible = false, statusMessage = "正在验证手环") }
+                state.update { it.copy(pairingHintVisible = false, statusMessage = str(R.string.verifying_band)) }
             }
         } finally {
             // Enrollment can succeed even if the subsequent challenge fails.
@@ -210,12 +245,12 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         }
         state.update {
             it.copy(connectedAddress = session.address, deviceInfo = session.deviceInfo,
-                protocolVersion = session.version, isSecured = session.secured, statusMessage = "正在同步数据")
+                protocolVersion = session.version, isSecured = session.secured, statusMessage = str(R.string.syncing_data))
         }
         batteryJob = viewModelScope.launch {
             client.latestBattery.filterNotNull().collect { reading ->
                 state.update { it.copy(latestBattery = reading) }
-                safely("保存电量") { reload { insertBattery(address, reading) } }
+                safely(R.string.saving_battery) { reload { insertBattery(address, reading) } }
             }
         }
         reload {
@@ -228,7 +263,7 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
 
     fun disconnect() {
         activeJob?.cancel()
-        perform("断开连接", "已断开连接") {
+        perform(R.string.disconnecting, R.string.disconnected) {
             try {
                 client.disconnect()
             } finally {
@@ -238,7 +273,7 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun connected() = state.value.connectedAddress ?: throw UiFailure("请先连接手环")
+    private fun connected() = state.value.connectedAddress ?: throw UiFailure(str(R.string.connect_first))
 
     private suspend fun <T> request(block: suspend SpartaBleClient.() -> T): T {
         connected()
@@ -250,21 +285,21 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshTelemetry() = perform("同步数据", "同步完成") { telemetry(connected()) }
+    fun refreshTelemetry() = perform(R.string.syncing_data, R.string.sync_complete, showSyncProgress = true) { telemetry(connected()) }
 
     private suspend fun telemetry(address: String) {
-        safely("读取 Epoch") {
+        safely(R.string.reading_epochs) {
             val entries = request { queryEpochs() }.entries
             state.update { it.copy(epochs = entries) }
             reload { entries.forEach { insertEpoch(address, it) } }
         }
         if (!client.isConnected) return
-        safely("读取 Tick") {
+        safely(R.string.reading_ticks) {
             val records = request { replayRecords(0L, Instant.now().epochSecond) }
             state.update { it.copy(ticks = records) }
             reload { records.forEach { insertTick(address, it) } }
         }
-        if (client.isConnected) safely("读取心率") { readHeartRate(address) }
+        if (client.isConnected) safely(R.string.reading_heart_rate) { readHeartRate(address) }
     }
 
     private suspend fun readHeartRate(address: String) {
@@ -276,35 +311,35 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun measureHeartRate() = perform("读取心率", "心率查询完成") { readHeartRate(connected()) }
+    fun measureHeartRate() = perform(R.string.reading_heart_rate, R.string.heart_rate_complete) { readHeartRate(connected()) }
 
-    fun syncClockNow() = perform("同步时间", "时间已同步") {
+    fun syncClockNow() = perform(R.string.syncing_clock, R.string.clock_synced, showSyncProgress = true) {
         val now = Instant.now()
         val offset = ZoneId.systemDefault().rules.getOffset(now).totalSeconds
         request { syncDateTime(ControlDateTime.utc(now).copy(tzOffsetSec = offset)) }
         reload { insertLog(ProtocolEvent.REQUEST_COMPLETE) }
     }
 
-    fun sendBuzz(longBuzz: Boolean = false) = perform("发送振动指令", "振动指令已发送") {
+    fun sendBuzz(longBuzz: Boolean = false) = perform(R.string.sending_vibration, R.string.vibration_sent) {
         request { sendAlert(if (longBuzz) AlertType.LONG_BUZZ else AlertType.SHORT_BUZZ) }
         reload { insertLog(ProtocolEvent.REQUEST_COMPLETE) }
     }
 
-    fun importKeyHex(address: String, hex: String) = perform("导入密钥", "密钥已保存") {
+    fun importKeyHex(address: String, hex: String) = perform(R.string.importing_key, R.string.key_saved) {
         withContext(Dispatchers.IO) { vault.importHexKey(address, hex) }
         updateKey(address.uppercase())
         reload { insertLog(ProtocolEvent.KEY_SAVED) }
     }
 
-    fun clearSavedKey(address: String) = perform("清除本地密钥", "本地密钥已清除") {
+    fun clearSavedKey(address: String) = perform(R.string.clearing_key, R.string.key_cleared) {
         withContext(Dispatchers.IO) { vault.clearKey(address) }
         updateKey(address.uppercase())
         reload { insertLog(ProtocolEvent.REQUEST_COMPLETE) }
     }
 
-    fun unpairBand(address: String, confirm: Boolean) = perform("解除配对", "已解除配对") {
-        if (!confirm) throw UiFailure("请先确认解除配对")
-        if (!connected().equals(address, ignoreCase = true)) throw UiFailure("当前连接的手环与所选手环不符")
+    fun unpairBand(address: String, confirm: Boolean) = perform(R.string.unpairing_band, R.string.band_unpaired) {
+        if (!confirm) throw UiFailure(str(R.string.unpair_confirmation_required))
+        if (!connected().equals(address, ignoreCase = true)) throw UiFailure(str(R.string.band_mismatch))
         request { unpairBand(confirm) }
         resetSession()
         withContext(Dispatchers.IO) { vault.clearKey(address) }
@@ -314,9 +349,9 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearLogs() {
         viewModelScope.launch {
-            safely("清空日志") {
+            safely(R.string.clearing_logs) {
                 reload { clear(Table.PROTOCOL_LOGS) }
-                state.update { it.copy(statusMessage = "日志已清空") }
+                state.update { it.copy(statusMessage = str(R.string.logs_cleared)) }
             }
         }
     }
@@ -328,7 +363,7 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
     fun appendLog(msg: String) {
         viewModelScope.launch {
             val event = ProtocolEvent.entries.firstOrNull { it.name == msg } ?: return@launch
-            safely("保存日志") { reload { insertLog(event) } }
+            safely(R.string.saving_logs) { reload { insertLog(event) } }
         }
     }
 
