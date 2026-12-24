@@ -10,17 +10,21 @@
 
 | 服务 | 特征 | 属性 | CCCD | UP2 Java | UP2 日志 | UP3 APK |
 |---|---|---|---|---|---|---|
-| [LIVE-UP3-VERIFIED] `151c0000` | `151c0001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `初始服务` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c0000` | `151c0002` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `reset()` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c1000` | `151c1001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `命令` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c1000` | `151c1002` | `READ, INDICATE` | `0x2902` | [UP2-CODE-VERIFIED] `响应` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c1000` | `151c1003` | `READ, NOTIFY` | `0x2902` | — | [UP2-LOG-VERIFIED] 仅原始 UUID | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c2000` | `151c2001` | `READ, WRITE` | — | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c2000` | `151c2002` | `READ, INDICATE` | `0x2902` | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c3000` | `151c3001` | `READ, WRITE_NO_RESPONSE` | — | [UP2-CODE-VERIFIED] `OTA` | [UP2-LOG-VERIFIED] `OtaService` | [APK-4.29.0-VERIFIED] UUID 存在 |
-| [LIVE-UP3-VERIFIED] `151c3000` | `151c3002` | `READ, NOTIFY` | `0x2902` | [UP2-CODE-VERIFIED] `otaCharacteristicUUID` | [UP2-LOG-VERIFIED] `OtaService` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c0000` | `151c0001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `初始服务` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-DECOMPILED] `ControlService.l`，`LemondLink.DateTime`（12 B） |
+| [LIVE-UP3-VERIFIED] `151c0000` | `151c0002` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `reset()` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-DECOMPILED] `ControlService.k`，1 B 控制寄存器，`e() = b(1)`。**禁止写入** |
+| [LIVE-UP3-VERIFIED] `151c1000` | `151c1001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `命令` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-DECOMPILED] `StreamService.m`，主机 → 手环的 Sparta 分帧命令 |
+| [LIVE-UP3-VERIFIED] `151c1000` | `151c1002` | `READ, INDICATE` | `0x2902` | [UP2-CODE-VERIFIED] `响应` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-DECOMPILED] `StreamService.n`，手环 → 主机的 Sparta 响应（`INDICATE`） |
+| [LIVE-UP3-VERIFIED] `151c1000` | `151c1003` | `READ, NOTIFY` | `0x2902` | — | [UP2-LOG-VERIFIED] 仅原始 UUID | [APK-4.29.0-DECOMPILED] `StreamService.i` 仅声明常量，类内无 `@Characteristic` 注解或读写 |
+| [LIVE-UP3-VERIFIED] `151c2000` | `151c2001` | `READ, WRITE` | — | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [APK-4.29.0-DECOMPILED] `StreamService.k`，仅声明常量 |
+| [LIVE-UP3-VERIFIED] `151c2000` | `151c2002` | `READ, INDICATE` | `0x2902` | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [APK-4.29.0-DECOMPILED] `StreamService.l`，仅声明常量 |
+| [LIVE-UP3-VERIFIED] `151c3000` | `151c3001` | `READ, WRITE_NO_RESPONSE` | — | [UP2-CODE-VERIFIED] `OTA` | [UP2-LOG-VERIFIED] `OtaService` | [APK-4.29.0-DECOMPILED] `OtaService` 的 `BtleLink.OtaPacket`（`short seq` + 18 B 数据）。**严禁操作** |
+| [LIVE-UP3-VERIFIED] `151c3000` | `151c3002` | `READ, NOTIFY` | `0x2902` | [UP2-CODE-VERIFIED] `otaCharacteristicUUID` | [UP2-LOG-VERIFIED] `OtaService` | [APK-4.29.0-DECOMPILED] `OtaService` 的 `Ota.OtaWriteIndication`（`-118`、`-117`、`-115`、`-114`）。**严禁操作** |
 
-[UNVERIFIED-PENDING-APK] `151c1003`、`151c2001`、`151c2002` 的用途及下述 UP2 协议在 UP3 上的适用性待核。
+[APK-4.29.0-DECOMPILED] `151c0001` 依次保存 UTC 时间字段 `hour, minute, second, month, day, pad, year_le16, tz_offset_sec_le32`。末两项为小端有符号整数。
+
+[LIVE-UP3-VERIFIED] Session #2 读到 `151c0001 = 00 × 12`，按上述布局解码为时钟未设置（`is_unset=True`）。
+
+[APK-4.29.0-DECOMPILED] `StreamService.j/k/l` 分别声明 `151c2000/151c2001/151c2002`。4.29.0 的 `com.jawbone.ble.sparta` 未将该服务注册为 `GattService`。`151c1003` 和这组特征的固件用途仍待确认。
 
 ### APK 4.29.0
 
@@ -35,13 +39,60 @@
 - [LIVE-UP3-VERIFIED] 广播服务为 `151c1000-4580-4111-9ca1-5056f3454fbc`。私有 GATT 的 handle 范围为 `12–37`，`151c0002` (13) 排在 `151c0001` (15) 之前，`baseline_diff: []`。
 - [LIVE-UP3-VERIFIED] `0x2A24="Sparta\0"`，`0x2A29="Jawbone\0"`，`0x2A23` 带描述符 `0x2903`，未发现 `0x2A27`。
 - [LIVE-UP3-VERIFIED] `PPCP 0x2A04` 的首选间隔、从机延迟、监督超时依次为 `20–40 ms / 0 / 3000 ms`。
-- [UNVERIFIED-PENDING-APK] UP3 序列号末位 `'7'` 与 UP2 日志样本末位 `'8'` 的差异仅是候选型号判别线索，尚不能据此区分型号。
+- [APK-4.29.0-DECOMPILED] `Thorpe` 对应 UP3（`BandType(13)`，序列号末位为 `'7'`），`Spitz` 对应 UP2（`BandType(14)`），`Sky` 对应 UP4。`SpartaDevice.P()/Q()/R()` 仅对 `Thorpe` 和 `Sky` 启用 `HeartRateResponse`、`HeartRateNotification`。
 
 ## UP2 分帧
 
 [UP2-CODE-VERIFIED] `framing.py` 每包最多 20 字节，首包为 `[pkt_idx, msg_type, flag_g, proto_counter, payload_len, payload[:15]]`，`payload_len` 是完整载荷长度。
 
 [UP2-CODE-VERIFIED] 第 `k` 个续包（`k >= 1`）为 `[pkt_idx+k, payload[15+(k-1)*19 : 15+k*19]]`，不重复消息头。Java 示例仅实现一个续包。
+
+## BtleLink 操作码
+
+[APK-4.29.0-DECOMPILED] `jawbone-upopen-4.29.0.apk` 的解密流以 4 B 头部开头，依次为 `msg_type/g`、`status/h`、`counter/i`、`payload_len/j`。`Response` 偏移 4 对应 `frame.payload` 偏移 0。`swap=true` 字段按小端解码。
+
+[APK-4.29.0-DECOMPILED] 下表按无符号字节列出 `python/up3_tool/protocol.py` 的全部 33 项。方向与上下文共同决定消息含义。
+
+| 操作码 | 消息 |
+|---|---|
+| `0x00` | `ProtocolVersion` |
+| `0x01` | `SetConnectionSpeed` |
+| `0x02` | `SpeedChangeComplete` |
+| `0x03` | `KeyExchangeRequest` |
+| `0x04` | `AuthenticateRequest` |
+| `0x05` | `Challenge` |
+| `0x06` | `SecureChannelRequest` |
+| `0x31` | `TickResponse` |
+| `0x32` | `EpochResponse` |
+| `0x34` | `Replay` |
+| `0x35` | `Epoch` |
+| `0x36` | `ActivitySummary` |
+| `0x37` | `RealTimeSummaryStateRequest` |
+| `0x38` | `RecordRateRequest` |
+| `0x40` | `AlertCommand/SyncVersionResponse` |
+| `0x43` | `SmartAlarmFiredResponse` |
+| `0x46` | `IdleAlertFiredResponse` |
+| `0x48` | `ReminderFiredResponse` |
+| `0x71` | `BeginWalkingNotification` |
+| `0x72` | `EndWalkingNotification` |
+| `0x84` | `BatteryReading` |
+| `0x86` | `GetStageFirmwareInfoResponse` |
+| `0x87` | `OtaProgressResponse` |
+| `0xA1` | `HeartRateNotification` |
+| `0xC0` | `SyncVersionResponse` |
+| `0xC1` | `SyncVersionResponse` |
+| `0xC2` | `SettingsSyncVersionResponse` |
+| `0xC4` | `HeartRate` |
+| `0xC5` | `NfcIdResponse` |
+| `0xC6` | `StartTimerResponse` |
+| `0xC7` | `StopTimerResponse` |
+| `0xC8` | `UserModeResponse` |
+| `0xD1` | `UserModeChangedResponse` |
+
+### UP2 日志解码
+
+- [UP2-LOG-VERIFIED] `BatteryReading (0x84)` 的 `00086B0E` 按 `<BBH` 解得 `d=0, e=8, voltage_mv=3691`（3.691 V）。
+- [UP2-LOG-VERIFIED] `EpochResponse (0x32)` 的 `0100590000000BBBA35500000000` 按 `<H` 读取 `count=1`，再按 `<III` 解得 `field_d=89, field_e=1436793611, field_f=0`。将 `field_e` 作为 Unix 秒换算得 `2015-07-13T13:20:11Z`，与 `vibrate_logs.txt` 的 `07-13` 日期一致。
 
 ## UP2 消息索引
 
