@@ -24,9 +24,49 @@
 | [LIVE-UP3-VERIFIED] `151c3000` | `151c3001` | `READ, WRITE_NO_RESPONSE` | — |
 | [LIVE-UP3-VERIFIED] `151c3000` | `151c3002` | `READ, NOTIFY` | `0x2902` |
 
-## 下次只读采集清单
+## Session #2（2026-12-24 Windows Bleak 只读检查，`C5:DB:80:4A:8D:A0`）
 
-- [ ] [UNVERIFIED-PENDING-APK] 在 `0x180A` 下读取系统 ID `0x2A23`、型号 `0x2A24`、序列号 `0x2A25`、硬件版本 `0x2A27` 和厂商名 `0x2A29`。
-- [ ] [UNVERIFIED-PENDING-APK] 枚举 `GAP (0x1800)` 下的特征，读取可读项，重点核对 `0x2A00` 和 `0x2A01`。
-- [ ] [UNVERIFIED-PENDING-APK] 仅读取 `151c0001`、`151c0002`、`151c1001`、`151c1002`、`151c1003`、`151c2001`、`151c2002` 的值。跳过 OTA，禁止写入和订阅。
-- [ ] [UNVERIFIED-PENDING-APK] 按 UUID 记录原始值、解码值或错误，区分未发现、未读取和读取失败。
+[LIVE-UP3-VERIFIED] `2026-12-24T09:22:15Z`，Windows `up3_tool` / `Bleak 3.1.0`。
+
+[LIVE-UP3-VERIFIED] `scan` 返回 `UP3`、`C5:DB:80:4A:8D:A0`、`-62 dBm`，广播服务为 `151c1000-4580-4111-9ca1-5056f3454fbc`，分类为 `family: "sparta"`。
+
+[LIVE-UP3-VERIFIED] `inspect` 返回 `baseline_diff: []`。4 个私有服务、9 个特征、全部属性与 `0x2902` CCCD 均与 Session #1 一致。
+
+### 标准服务
+
+| 服务（handle） | 特征（handle） | 读值或属性 |
+|---|---|---|
+| [LIVE-UP3-VERIFIED] `GAP 0x1800` (1) | `0x2A00` (2) | `555033` = `"UP3"`，`read, write` |
+| [LIVE-UP3-VERIFIED] `GAP` (1) | `0x2A01` (4) | `0000`，`read` |
+| [LIVE-UP3-VERIFIED] `GAP` (1) | `0x2A04` (6) | `PPCP` 原始值 `1000200000002c01`，最小间隔 `20.0 ms`，最大间隔 `40.0 ms`，从机延迟 `0`，监督超时 `3000 ms` |
+| [LIVE-UP3-VERIFIED] `GATT 0x1801` (8) | `0x2A05` (9) Service Changed | `indicate`，`CCCD 0x2902` (11) |
+| [LIVE-UP3-VERIFIED] `DIS 0x180A` (38) | `0x2A24` (39) | 型号 `53706172746100` = `"Sparta\0"` |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A25` (41) | 序列号 `2124********F037`（已遮蔽，完整值仅保留在 Git 忽略的 `captures/`） |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A26` (43) | 固件 `1.0.18-ded7be90-jenk` |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A29` (45) | 厂商 `4a6177626f6e6500` = `"Jawbone\0"` |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A28` (47) | 软件 `1.0.18-ded7be90-jenk` |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A23` (49) | 系统 ID `03da50f042030f01`，`read, broadcast`，描述符 `0x2903` (51) = `0000` |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A27` | 未发现硬件版本特征 |
+
+[UNVERIFIED-PENDING-APK] UP3 序列号末位 `'7'` 与 UP2 日志样本末位 `'8'` 的差异仅是候选型号判别线索，尚不能据此区分型号。
+
+### 私有服务与特征
+
+[LIVE-UP3-VERIFIED] 括号内为十进制 handle，方括号内为 `CCCD 0x2902` 的 handle。
+
+- [LIVE-UP3-VERIFIED] `151c0000` (12) → `151c0002` (13, `k`) = `00`、`151c0001` (15, `l`) = `000000000000000000000000`（12 B）。
+- [LIVE-UP3-VERIFIED] `151c1000` (17) → `151c1001` (18, `m`) = `00`、`151c1002` (20, `n`) = `00` [22] = `0000`、`151c1003` (23) = `00` [25] = `0000`。
+- [LIVE-UP3-VERIFIED] `151c2000` (26) → `151c2001` (27) = 空值（0 B）、`151c2002` (29) = 空值（0 B）[31] = `0000`。
+- [LIVE-UP3-VERIFIED] `151c3000` (32) → `151c3001` (33, `m`)、`151c3002` (35, `n`) [37]。仅枚举元数据，跳过全部 OTA 值。
+
+[UP2-LOG-VERIFIED] 上述四组在 UP2 日志中依次为 `ControlService`、`StreamService`、`not registered`、`OtaService`。`connection_logs.txt` 同样先列 `151c0002` 再列 `151c0001`，也未见 `0x2A27`。
+
+### 断开后重连
+
+[LIVE-UP3-VERIFIED] 断开后立即运行带 `--read-private-readonly` 的第二条命令，WinRT 抛出 `bleak.exc.BleakDeviceNotFoundError`。当时 `ble_probe.py` 直接把地址传给 `BleakClient(target)`，未先扫描或重试，该次未取得私有值。后续只读检查成功，结果见上表及列表。
+
+## 只读采集清单
+
+- [x] [LIVE-UP3-VERIFIED] 已读取可用的 DIS 字段，确认缺少 `0x2A27`。
+- [x] [LIVE-UP3-VERIFIED] 已读取 GAP 名称、外观和 PPCP。
+- [x] [LIVE-UP3-VERIFIED] 已读取 `151c0001`、`151c0002`、`151c1001`、`151c1002`、`151c1003`、`151c2001`、`151c2002` 的值。已跳过 OTA 值。

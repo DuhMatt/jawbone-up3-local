@@ -1,12 +1,23 @@
 """Inspection only. The OTA subtree is metadata only, even with both flags."""
+import asyncio
 import json
+import struct
 from datetime import datetime, timezone
 from pathlib import Path
 
 from bleak import BleakClient, BleakScanner
+from bleak.exc import BleakDeviceNotFoundError
 
 from .uuids import (CCCD, DIS, GAP, OTA, SERVICES, SPARTA_BASELINE, STANDARD,
-                    classify_service_uuids)
+                    classify_service_uuids, standard)
+
+
+def decode_ppcp(raw: bytes) -> dict | None:
+    if len(raw) != 8:
+        return None
+    low, high, latency, timeout = struct.unpack("<HHHH", raw)
+    return dict(min_interval_ms=low * 1.25, max_interval_ms=high * 1.25,
+                slave_latency=latency, supervision_timeout_ms=timeout * 10)
 
 
 async def scan_devices(timeout=10.0, all_devices=False):
@@ -55,9 +66,16 @@ def baseline_diff(services):
 async def _read(operation, target):
     try:
         value = bytes(await operation(target))
-        return {"hex": value.hex(), "utf8": value.decode("utf-8", errors="replace")}
+    except BleakDeviceNotFoundError:
+        raise
     except Exception as exc:
         return {"error": f"{type(exc).__name__}: {exc}"}
+    result = {"hex": value.hex(), "utf8": value.decode("utf-8", errors="replace")}
+    if getattr(target, "uuid", "").lower() == standard(0x2A04):
+        decoded = decode_ppcp(value)
+        if decoded is not None:
+            result["decoded"] = decoded
+    return result
 
 
 async def _inspect_service(client, service, private, descriptors):
@@ -102,16 +120,37 @@ def _save(report, now):
 
 
 async def inspect_device(address=None, name=None, timeout=15.0,
-                         read_private_readonly=False, read_descriptors=False):
+                         read_private_readonly=False, read_descriptors=False,
+                         retries: int = 3, retry_delay: float = 2.0):
     if bool(address) == bool(name):
         raise ValueError("specify exactly one address or name")
-    target = address
-    if name:
-        found = await BleakScanner.discover(timeout=timeout, return_adv=True)
-        matches = [d for d, a in found.values() if (a.local_name or d.name) == name]
-        if len(matches) != 1:
-            raise ValueError(f"{len(matches)} matching devices, use a unique identifier")
-        target = matches[0]
+    if retries < 1 or retry_delay < 0:
+        raise ValueError("retries must be positive and retry_delay nonnegative")
+    last_error = None
+    for attempt in range(retries):
+        if attempt:
+            await asyncio.sleep(retry_delay)
+        try:
+            if address:
+                target = await BleakScanner.find_device_by_address(address, timeout=timeout)
+            else:
+                found = await BleakScanner.discover(timeout=timeout, return_adv=True)
+                matches = [d for d, a in found.values() if (a.local_name or d.name) == name]
+                if len(matches) > 1:
+                    raise ValueError(f"{len(matches)} matching devices, use a unique identifier")
+                target = matches[0] if matches else None
+            if target is not None:
+                return await _inspect_target(target, name, timeout, read_private_readonly,
+                                             read_descriptors)
+        except BleakDeviceNotFoundError as exc:
+            last_error = exc
+    raise BleakDeviceNotFoundError(
+        address or name, f"{address or name} not found after {retries} attempts. "
+        "Wait a few seconds or gently tap the UP3 to wake it. "
+        "Ensure nRF Connect on your phone is disconnected.") from last_error
+
+
+async def _inspect_target(target, name, timeout, read_private_readonly, read_descriptors):
     now = datetime.now(timezone.utc)
     async with BleakClient(target, timeout=timeout) as client:
         services = [await _inspect_service(client, s, read_private_readonly, read_descriptors)

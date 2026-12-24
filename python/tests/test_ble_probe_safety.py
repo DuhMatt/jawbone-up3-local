@@ -23,8 +23,38 @@ def test_discovery(monkeypatch):
     monkeypatch.setattr(probe.BleakScanner, "discover", AsyncMock(return_value=devices))
     assert len(asyncio.run(probe.scan_devices())) == 2
     assert len(asyncio.run(probe.scan_devices(all_devices=True))) == 3
-    with pytest.raises(ValueError):
-        asyncio.run(probe.inspect_device(name="missing"))
+    with pytest.raises(probe.BleakDeviceNotFoundError, match="nRF Connect"):
+        asyncio.run(probe.inspect_device(name="missing", retry_delay=0))
+
+
+def test_decode_ppcp():
+    raw = bytes.fromhex("1000200000002c01")
+    assert probe.decode_ppcp(raw) == {
+        "min_interval_ms": 20.0, "max_interval_ms": 40.0,
+        "slave_latency": 0, "supervision_timeout_ms": 3000,
+    }
+    assert probe.decode_ppcp(raw[:-1]) is None
+    value = asyncio.run(probe._read(AsyncMock(return_value=raw), Obj(uuid=standard(0x2A04))))
+    assert value == dict(hex=raw.hex(), utf8=raw.decode(), decoded=probe.decode_ppcp(raw))
+
+
+def test_retry_address(monkeypatch):
+    device = Obj(address="test")
+    find = AsyncMock(side_effect=[None, device])
+    monkeypatch.setattr(probe.BleakScanner, "find_device_by_address", find)
+    client = AsyncMock()
+    client.__aenter__.return_value = Obj(address=device.address, services=[])
+
+    def connect(target, timeout):
+        assert target is device
+        return client
+
+    monkeypatch.setattr(probe, "BleakClient", connect)
+    monkeypatch.setattr(probe, "_save", lambda report, now: None)
+    result = asyncio.run(probe.inspect_device(address=device.address, retries=2, retry_delay=0.0))
+    assert result["address"] == device.address
+    assert find.await_count == 2
+    client.__aenter__.assert_awaited_once()
 
 
 @pytest.mark.parametrize("private", [True, False])
@@ -64,6 +94,7 @@ def test_allowlist(private, descriptors, tmp_path, monkeypatch):
             return bytes(2)
 
     monkeypatch.setattr(probe, "BleakClient", Client)
+    monkeypatch.setattr(probe.BleakScanner, "find_device_by_address", AsyncMock(return_value="test"))
     result = asyncio.run(probe.inspect_device(address="test", read_private_readonly=private,
                                                read_descriptors=descriptors))
     assert not result["baseline_diff"]

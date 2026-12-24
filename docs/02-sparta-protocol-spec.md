@@ -10,17 +10,32 @@
 
 | 服务 | 特征 | 属性 | CCCD | UP2 Java | UP2 日志 | UP3 APK |
 |---|---|---|---|---|---|---|
-| [LIVE-UP3-VERIFIED] `151c0000` | `151c0001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `初始服务` | [UP2-LOG-VERIFIED] `ControlService` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c0000` | `151c0002` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `reset()` | [UP2-LOG-VERIFIED] `ControlService` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c1000` | `151c1001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `命令` | [UP2-LOG-VERIFIED] `StreamService` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c1000` | `151c1002` | `READ, INDICATE` | `0x2902` | [UP2-CODE-VERIFIED] `响应` | [UP2-LOG-VERIFIED] `StreamService` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c1000` | `151c1003` | `READ, NOTIFY` | `0x2902` | — | [UP2-LOG-VERIFIED] 仅原始 UUID | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c2000` | `151c2001` | `READ, WRITE` | — | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c2000` | `151c2002` | `READ, INDICATE` | `0x2902` | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c3000` | `151c3001` | `READ, WRITE_NO_RESPONSE` | — | [UP2-CODE-VERIFIED] `OTA` | [UP2-LOG-VERIFIED] `OtaService` | [UNVERIFIED-PENDING-APK] 待核 |
-| [LIVE-UP3-VERIFIED] `151c3000` | `151c3002` | `READ, NOTIFY` | `0x2902` | [UP2-CODE-VERIFIED] `otaCharacteristicUUID` | [UP2-LOG-VERIFIED] `OtaService` | [UNVERIFIED-PENDING-APK] 待核 |
+| [LIVE-UP3-VERIFIED] `151c0000` | `151c0001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `初始服务` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c0000` | `151c0002` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `reset()` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c1000` | `151c1001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `命令` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c1000` | `151c1002` | `READ, INDICATE` | `0x2902` | [UP2-CODE-VERIFIED] `响应` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c1000` | `151c1003` | `READ, NOTIFY` | `0x2902` | — | [UP2-LOG-VERIFIED] 仅原始 UUID | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c2000` | `151c2001` | `READ, WRITE` | — | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c2000` | `151c2002` | `READ, INDICATE` | `0x2902` | — | [UP2-LOG-VERIFIED] `not registered: 151c2000-...` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c3000` | `151c3001` | `READ, WRITE_NO_RESPONSE` | — | [UP2-CODE-VERIFIED] `OTA` | [UP2-LOG-VERIFIED] `OtaService` | [APK-4.29.0-VERIFIED] UUID 存在 |
+| [LIVE-UP3-VERIFIED] `151c3000` | `151c3002` | `READ, NOTIFY` | `0x2902` | [UP2-CODE-VERIFIED] `otaCharacteristicUUID` | [UP2-LOG-VERIFIED] `OtaService` | [APK-4.29.0-VERIFIED] UUID 存在 |
 
 [UNVERIFIED-PENDING-APK] `151c1003`、`151c2001`、`151c2002` 的用途及下述 UP2 协议在 UP3 上的适用性待核。
+
+### APK 4.29.0
+
+[APK-4.29.0-VERIFIED] `jawbone-upopen-4.29.0.apk` 含 `classes.dex` 和 `classes2.dex`。全部 13 个 `151c*` UUID 均见于 `classes.dex`。包内可见 `Thorpe`、`Spitz`、`Sparta` 和 `Pele`。
+
+[APK-4.29.0-VERIFIED] 包内所有 ABI 均含 `libsleepAggregator.so`，库中可见 `com.jawbone`、`Sleep`、`Epoch` 和 `Sparta`，表明 APK 包含本地原生睡眠聚合逻辑。静态证据无法确认该手环的实际调用路径。
+
+[LIVE-UP3-VERIFIED] UP3 型号 `0x2A24` 为 `Sparta`（末尾带 `\0`）。
+
+### Session #2（Windows）
+
+- [LIVE-UP3-VERIFIED] 广播服务为 `151c1000-4580-4111-9ca1-5056f3454fbc`。私有 GATT 的 handle 范围为 `12–37`，`151c0002` (13) 排在 `151c0001` (15) 之前，`baseline_diff: []`。
+- [LIVE-UP3-VERIFIED] `0x2A24="Sparta\0"`，`0x2A29="Jawbone\0"`，`0x2A23` 带描述符 `0x2903`，未发现 `0x2A27`。
+- [LIVE-UP3-VERIFIED] `PPCP 0x2A04` 的首选间隔、从机延迟、监督超时依次为 `20–40 ms / 0 / 3000 ms`。
+- [UNVERIFIED-PENDING-APK] UP3 序列号末位 `'7'` 与 UP2 日志样本末位 `'8'` 的差异仅是候选型号判别线索，尚不能据此区分型号。
 
 ## UP2 分帧
 

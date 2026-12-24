@@ -21,6 +21,8 @@ def main(argv=None):
     target.add_argument("--address")
     target.add_argument("--name")
     inspect.add_argument("--timeout", type=float, default=15)
+    inspect.add_argument("--retries", type=int, default=3, help="total attempts including the first")
+    inspect.add_argument("--retry-delay", type=float, default=2.0, help="seconds between attempts")
     inspect.add_argument("--read-private-readonly", action="store_true",
                          help="read known non-OTA Sparta characteristics")
     inspect.add_argument("--read-descriptors", action="store_true")

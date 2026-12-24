@@ -23,6 +23,14 @@
 | 连接与认证 | 日志含应用层认证 | 未绑定可读 `DIS`，私有认证待证 | 样本短时断连 |
 | 可复用内容 | 离线测试向量 | 只读基线 | `Bleak` 调用方式 |
 
+## APK 4.29.0 静态证据
+
+[APK-4.29.0-VERIFIED] `jawbone-upopen-4.29.0.apk` 含 `classes.dex` 和 `classes2.dex`。全部 13 个 `151c*` UUID 均见于 `classes.dex`。包内可见 `Thorpe`、`Spitz`、`Sparta` 和 `Pele`。
+
+[APK-4.29.0-VERIFIED] 包内所有 ABI 均含 `libsleepAggregator.so`，库中可见 `com.jawbone`、`Sleep`、`Epoch` 和 `Sparta`，表明 APK 包含本地原生睡眠聚合逻辑。静态证据无法确认该手环的实际调用路径。
+
+[LIVE-UP3-VERIFIED] UP3 型号 `0x2A24` 为 `Sparta`（末尾带 `\0`）。
+
 ## 已证与待证
 
 | 证据标签 | 已有依据 | 不能据此推定 |
@@ -30,4 +38,4 @@
 | [LIVE-UP3-VERIFIED] | 广播、连接状态、两个版本值、服务和私有特征属性 | 已认证、可同步、可写 |
 | [UP2-CODE-VERIFIED] | `references/up2_hacking/*.java` 中的收发路径、分帧、加密和重置写入 | UP3 使用相同实现 |
 | [UP2-LOG-VERIFIED] | `references/up2_hacking/*_logs.txt` 中的 UUID、消息、状态块 | 两机所有描述符及标准特征相同 |
-| [UNVERIFIED-PENDING-APK] | 待合法 APK 分析或后续真机采集 | `151c1003`、`151c2000` 系列用途，UP3 消息、密钥协商与健康数据格式 |
+| [UNVERIFIED-PENDING-APK] | 待进一步分析或真机采集 | `151c1003`、`151c2000` 系列用途，UP3 消息、密钥协商与健康数据格式 |
