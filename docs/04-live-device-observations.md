@@ -78,3 +78,22 @@
 - [LIVE-UP3-VERIFIED] `protocol_id=0x1F6F (8047), major=0, minor=0x0629 (1577)`，满足 `com.jawbone.upopen` 4.29.0 的版本条件（`minor >= 32`），`matches_sparta_429=True`。
 - [LIVE-UP3-VERIFIED] 探测结束时通过 `finally` 调用 `stop_notify`，尝试取消 `151c1002` 订阅。
 - [UNVERIFIED-PENDING-APK] 尾部 3 字节 `010100` 的含义待核，原样保留在 `extra_hex`。
+
+## Session #4（2026-12-24，真机密钥交换测试）
+
+- [LIVE-UP3-VERIFIED] `2026-12-24T10:02:26Z` 执行 `up3_tool session --address C5:DB:80:4A:8D:A0 --allow-key-exchange --key-exchange-timeout 15 --listen-seconds 4`。
+- [LIVE-UP3-VERIFIED] `ProtocolVersionRequest (0x00)` 再次成功，返回 `protocol_id=8047, major=0, minor=1577, matches_sparta_429=True, extra_hex="010100"`。
+- [LIVE-UP3-VERIFIED] `KeyExchangeRequest (0x03)` 等待 15 秒后超时。报告为 `stage="key_exchange", error="TimeoutError", key_exchanged=False, secured=False, unsolicited=[]`。未向 `secrets/up3_key.json` 保存密钥。
+
+### 可能原因
+
+1. [UNVERIFIED-PENDING-LIVE] 手环可能需要接入充电线唤醒或轻触确认，未在 15 秒内完成配对。
+2. [UNVERIFIED-PENDING-LIVE] 手环可能仍保留旧手机的绑定关系或共享密钥，因而忽略新的密钥交换请求。
+
+### 后续选项（待用户选择或操作）
+
+**未经用户明确批准，禁止恢复出厂设置。**
+
+- A [UNVERIFIED-PENDING-LIVE] 使用 `session --allow-key-exchange --key-exchange-timeout 30` 重试，手环振动或闪灯时立即轻触表面。
+- B [UNVERIFIED-PENDING-LIVE] 若曾与已取得 root 权限的自有旧 Android 手机配对，可尝试从 `com.jawbone.upopen` 应用数据中找回原有 16 B 密钥，无需重置手环。
+- C [UNVERIFIED-PENDING-LIVE] 接上充电器，观察手环能否进入配对模式，不执行重置。
