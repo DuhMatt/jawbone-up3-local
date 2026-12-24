@@ -1,9 +1,9 @@
-# UP3 真机观察记录
+﻿# UP3 真机观察记录
 
 ## Session #1
 
 - [LIVE-UP3-VERIFIED] 采集日期为 `2026-12-24`，使用 Android `nRF Connect`。
-- [LIVE-UP3-VERIFIED] 广播名为 `UP3`，BLE 地址为 `C5:DB:80:4A:8D:A0`，RSSI 为 `-65 dBm`。
+- [LIVE-UP3-VERIFIED] 广播名为 `UP3`，BLE 地址为 `<UP3_BLE_ADDRESS>`，RSSI 为 `-65 dBm`。
 - [LIVE-UP3-VERIFIED] 连接状态为 `CONNECTED / NOT BONDED`。
 - [LIVE-UP3-VERIFIED] 标准服务包括 `0x1800`、`0x1801`、`0x180A`。
 - [LIVE-UP3-VERIFIED] `0x180A` 下的固件版本 `0x2A26` 和软件版本 `0x2A28` 均为 `1.0.18-ded7be90-jenk`。
@@ -24,11 +24,11 @@
 | [LIVE-UP3-VERIFIED] `151c3000` | `151c3001` | `READ, WRITE_NO_RESPONSE` | — |
 | [LIVE-UP3-VERIFIED] `151c3000` | `151c3002` | `READ, NOTIFY` | `0x2902` |
 
-## Session #2（2026-12-24 Windows Bleak 只读检查，`C5:DB:80:4A:8D:A0`）
+## Session #2（2026-12-24 Windows Bleak 只读检查，`<UP3_BLE_ADDRESS>`）
 
 [LIVE-UP3-VERIFIED] `2026-12-24T09:22:15Z`，Windows `up3_tool` / `Bleak 3.1.0`。
 
-[LIVE-UP3-VERIFIED] `scan` 返回 `UP3`、`C5:DB:80:4A:8D:A0`、`-62 dBm`，广播服务为 `151c1000-4580-4111-9ca1-5056f3454fbc`，分类为 `family: "sparta"`。
+[LIVE-UP3-VERIFIED] `scan` 返回 `UP3`、`<UP3_BLE_ADDRESS>`、`-62 dBm`，广播服务为 `151c1000-4580-4111-9ca1-5056f3454fbc`，分类为 `family: "sparta"`。
 
 [LIVE-UP3-VERIFIED] `inspect` 返回 `baseline_diff: []`。4 个私有服务、9 个特征、全部属性与 `0x2902` CCCD 均与 Session #1 一致。
 
@@ -41,11 +41,11 @@
 | [LIVE-UP3-VERIFIED] `GAP` (1) | `0x2A04` (6) | `PPCP` 原始值 `1000200000002c01`，最小间隔 `20.0 ms`，最大间隔 `40.0 ms`，从机延迟 `0`，监督超时 `3000 ms` |
 | [LIVE-UP3-VERIFIED] `GATT 0x1801` (8) | `0x2A05` (9) Service Changed | `indicate`，`CCCD 0x2902` (11) |
 | [LIVE-UP3-VERIFIED] `DIS 0x180A` (38) | `0x2A24` (39) | 型号 `53706172746100` = `"Sparta\0"` |
-| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A25` (41) | 序列号 `2124********F037`（已遮蔽，完整值仅保留在 Git 忽略的 `captures/`） |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A25` (41) | 序列号 `<UP3_SERIAL>`（已遮蔽，完整值仅保留在 Git 忽略的 `captures/`） |
 | [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A26` (43) | 固件 `1.0.18-ded7be90-jenk` |
 | [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A29` (45) | 厂商 `4a6177626f6e6500` = `"Jawbone\0"` |
 | [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A28` (47) | 软件 `1.0.18-ded7be90-jenk` |
-| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A23` (49) | 系统 ID `03da50f042030f01`，`read, broadcast`，描述符 `0x2903` (51) = `0000` |
+| [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A23` (49) | 系统 ID `<UP3_SYSTEM_ID>`，`read, broadcast`，描述符 `0x2903` (51) = `0000` |
 | [LIVE-UP3-VERIFIED] `DIS` (38) | `0x2A27` | 未发现硬件版本特征 |
 
 [UNVERIFIED-PENDING-APK] UP3 序列号末位 `'7'` 与 UP2 日志样本末位 `'8'` 的差异仅是候选型号判别线索，尚不能据此区分型号。
@@ -73,7 +73,7 @@
 
 ## Session #3（2026-12-24，白名单版本探测）
 
-- [LIVE-UP3-VERIFIED] `C5:DB:80:4A:8D:A0` 首次即响应 `ProtocolVersionRequest (0x00)`。TX（`151c1001`）为 `000000fa00`，RX（`151c1002`）为 `00fe00fa096f1f00002906010100`。
+- [LIVE-UP3-VERIFIED] `<UP3_BLE_ADDRESS>` 首次即响应 `ProtocolVersionRequest (0x00)`。TX（`151c1001`）为 `000000fa00`，RX（`151c1002`）为 `00fe00fa096f1f00002906010100`。
 - [LIVE-UP3-VERIFIED] 响应头为 `seq=0x00, msg_type=0xFE (254), status=0x00 (OK), tx_counter=0xFA (250), payload_len=0x09 (9)`。
 - [LIVE-UP3-VERIFIED] `protocol_id=0x1F6F (8047), major=0, minor=0x0629 (1577)`，满足 `com.jawbone.upopen` 4.29.0 的版本条件（`minor >= 32`），`matches_sparta_429=True`。
 - [LIVE-UP3-VERIFIED] 探测结束时通过 `finally` 调用 `stop_notify`，尝试取消 `151c1002` 订阅。
@@ -81,7 +81,7 @@
 
 ## Session #4（2026-12-24，真机密钥交换测试）
 
-- [LIVE-UP3-VERIFIED] `2026-12-24T10:02:26Z` 执行 `up3_tool session --address C5:DB:80:4A:8D:A0 --allow-key-exchange --key-exchange-timeout 15 --listen-seconds 4`。
+- [LIVE-UP3-VERIFIED] `2026-12-24T10:02:26Z` 执行 `up3_tool session --address <UP3_BLE_ADDRESS> --allow-key-exchange --key-exchange-timeout 15 --listen-seconds 4`。
 - [LIVE-UP3-VERIFIED] `ProtocolVersionRequest (0x00)` 再次成功，返回 `protocol_id=8047, major=0, minor=1577, matches_sparta_429=True, extra_hex="010100"`。
 - [LIVE-UP3-VERIFIED] `KeyExchangeRequest (0x03)` 等待 15 秒后超时。报告为 `stage="key_exchange", error="TimeoutError", key_exchanged=False, secured=False, unsolicited=[]`。未向 `secrets/up3_key.json` 保存密钥。
 
@@ -100,7 +100,7 @@
 
 ## Session #5（2026-12-24，授权解绑与配对超时）
 
-- [LIVE-UP3-VERIFIED] `10:14:10Z` 经用户明确授权，对 `C5:DB:80:4A:8D:A0` 执行 `control-unpair`。写前 `before_hex="00"`，向 `151c0002` 写入 `0x01` 后收到确认（`write_ok=true`），随即断连，回读报 `after_error="BleakError: disconnected"`。
+- [LIVE-UP3-VERIFIED] `10:14:10Z` 经用户明确授权，对 `<UP3_BLE_ADDRESS>` 执行 `control-unpair`。写前 `before_hex="00"`，向 `151c0002` 写入 `0x01` 后收到确认（`write_ok=true`），随即断连，回读报 `after_error="BleakError: disconnected"`。
 - [LIVE-UP3-VERIFIED] `10:15:11Z` 再次执行 `session --allow-key-exchange`。`ProtocolVersionRequest (0x00)` 成功，版本为 `8047 / 0 / 1577`，`extra_hex="010100"`。
 - [LIVE-UP3-VERIFIED] 与 Session #4 的客户端等待超时不同，本次手环对 `KeyExchangeRequest (0x03)` 明确返回 `01fefcfb00`，即 `seq=0x01, msg_type=0xFE, status=0xFC (-4), tx_counter=0xFB, payload_len=0x00`。
 - [APK-4.29.0-DECOMPILED] `SpartaDevice.java:1699–1700` 将 `transaction.c.c() == -4` 映射为 `PAIR_TIMEOUT`。
@@ -108,7 +108,7 @@
 
 ## Session #6（FULL ENCRYPTED SESSION SUCCESS）
 
-- [LIVE-UP3-VERIFIED] `2026-12-24T10:21:22Z`，`C5:DB:80:4A:8D:A0` 完成配对、双向认证和加密通道建立。用户在确认配对时看到三盏指示灯循环亮起。
+- [LIVE-UP3-VERIFIED] `2026-12-24T10:21:22Z`，`<UP3_BLE_ADDRESS>` 完成配对、双向认证和加密通道建立。用户在确认配对时看到三盏指示灯循环亮起。
 - [LIVE-UP3-VERIFIED] `stage="complete", error=null, key_exchanged=true, secured=true`。16 B 密钥已保存至 Git 忽略的本地文件 `secrets/up3_key.json`。
 - [LIVE-UP3-VERIFIED] `protocol_id=8047, major=0, minor=1577, matches_sparta_429=True, extra_hex="010100"`。
 
@@ -119,3 +119,26 @@
 | [LIVE-UP3-VERIFIED] `BatteryReading (0x84)` 主动上报 | `d_byte=1, e_byte=58, voltage_mv=4300`（4.300 V） |
 | [LIVE-UP3-VERIFIED] `Epoch (0x35)` | `count=5`。前四条 `field_d=40..43`，均为 `field_e=536896676, field_f=1`。末条 `field_d=44, field_e=0, field_f=1` |
 | [LIVE-UP3-VERIFIED] `HeartRate (0xC4)` | `status_byte=0, valid=False, bpm=0, timestamp=2260055177`。当时未佩戴、无活动测量，未取得有效心率 |
+
+## Session #7（零触碰自动重连）
+
+[LIVE-UP3-VERIFIED] 复用 Session #6 保存的 16 字节密钥，手环自动重连并建立加密通道（`key_exchanged=false, secured=true`）。全程无需轻触或长按，也未重新交换密钥。
+
+## Session #8（离线 Android App 实机联调与 10 年电池老化观察）
+
+### 校时与数据解码
+
+- [LIVE-UP3-VERIFIED] 离线 Android 应用通过 `151c0001` 同步时钟后，手环上报的 Epoch 时间戳已更新至 2026 年。
+- [LIVE-UP3-VERIFIED] 修正 `ReplayResponse (0x34)` 的解析起点，先跳过 8 字节头部，再按每条 13 字节读取 `TickRecord`。
+- [LIVE-UP3-VERIFIED] 手环未佩戴且放在充电器上时，`HeartRate (0xC4)` 在 `status_byte=0` 时仍上报 90、91、92 bpm，时间戳却落在 1995 年或 1997 年。应用仅接受 `status == 1` 的记录，已正确排除这些噪声读数。
+
+### 两只 UP3 的供电表现
+
+[LIVE-UP3-VERIFIED] 两只手环均约有十年机龄，一只为未使用的库存新品，另一只曾经佩戴。接上充电器时两只均亮橙色常亮灯，USB 可为微控制器供电。
+
+| 设备 | 接入充电器 | 拔下充电器 |
+| --- | --- | --- |
+| [LIVE-UP3-VERIFIED] #1 | 4299–4302 mV / 57–58%，约 5.5 小时后变为 0 mV / 0%，重新插拔后恢复至 4298 mV / 57% | 立即断电，轻触不亮灯，无 BLE 广播 |
+| [LIVE-UP3-VERIFIED] #2 | 4304 mV / 100% | 立即断电，轻触不亮灯，无 BLE 广播 |
+
+[UNVERIFIED-PENDING-LIVE] 两只手环的表现符合 LiPo 电池老化。#1 的读数归零可能由充电安全超时触发。接电时约 4.30 V 的供电轨读数无法说明电芯实际容量，应单独检查脱离充电器后的运行情况。

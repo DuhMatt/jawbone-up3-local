@@ -1,4 +1,4 @@
-# Sparta 协议对照
+﻿# Sparta 协议对照
 
 ## GATT
 
@@ -11,7 +11,7 @@
 | 服务 | 特征 | 属性 | CCCD | UP2 Java | UP2 日志 | UP3 APK |
 |---|---|---|---|---|---|---|
 | [LIVE-UP3-VERIFIED] `151c0000` | `151c0001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `初始服务` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-DECOMPILED] `ControlService.l`，`LemondLink.DateTime`（12 B） |
-| [LIVE-UP3-VERIFIED] `151c0000` | `151c0002` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `reset()` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-DECOMPILED] `ControlService.k`，1 B 控制寄存器，`e() = b(1)`。**禁止写入** |
+| [LIVE-UP3-VERIFIED] `151c0000` | `151c0002` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `reset()` | [UP2-LOG-VERIFIED] `ControlService` | [APK-4.29.0-DECOMPILED] `ControlService.k`，1 B 控制寄存器，`e() = b(1)`。**仅限明确授权解绑时写入 `0x01`** |
 | [LIVE-UP3-VERIFIED] `151c1000` | `151c1001` | `READ, WRITE` | — | [UP2-CODE-VERIFIED] `命令` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-DECOMPILED] `StreamService.m`，主机 → 手环的 Sparta 分帧命令 |
 | [LIVE-UP3-VERIFIED] `151c1000` | `151c1002` | `READ, INDICATE` | `0x2902` | [UP2-CODE-VERIFIED] `响应` | [UP2-LOG-VERIFIED] `StreamService` | [APK-4.29.0-DECOMPILED] `StreamService.n`，手环 → 主机的 Sparta 响应（`INDICATE`） |
 | [LIVE-UP3-VERIFIED] `151c1000` | `151c1003` | `READ, NOTIFY` | `0x2902` | — | [UP2-LOG-VERIFIED] 仅原始 UUID | [APK-4.29.0-DECOMPILED] `StreamService.i` 仅声明常量，类内无 `@Characteristic` 注解或读写 |
@@ -105,6 +105,12 @@
 | `0xC8` | `UserModeResponse` |
 | `0xD1` | `UserModeChangedResponse` |
 
+### UP3 数据字段
+
+- [APK-4.29.0-DECOMPILED] `SpartaDevice.java:465-475` 确认 `BatteryReading (0x84)` 的 `<BBH` 字段依次为状态标志 `d`、固件上报的电量百分比 `e`（传给 `DeviceInfo.updateBatteryPercent`）及电压 `f`（`voltage_mv`）。
+- [LIVE-UP3-VERIFIED] `ReplayResponse (0x34)` 的载荷以 **8 字节头部**开始，从偏移量 8 起按每条 13 字节解析 `TickRecord`。
+- [LIVE-UP3-VERIFIED] `HeartRate (0xC4)` 仅在 `status_byte == 1` 时有效（`valid=True`）。当 `status_byte == 0` 时，`bpm` 可能是噪声，时间戳也可能错误，应丢弃该读数。
+
 ### UP2 日志解码
 
 - [UP2-LOG-VERIFIED] `BatteryReading (0x84)` 的 `00086B0E` 按 `<BBH` 解得 `d=0, e=8, voltage_mv=3691`（3.691 V）。
@@ -127,7 +133,7 @@
 
 [UP2-CODE-VERIFIED] 测试通过 `verify_golden_vectors()` 从 Git 已忽略的 `references/up2_hacking/vibrate_logs.txt` 读取样本密钥。
 
-[UP2-LOG-VERIFIED] UP2 样本为 `key = 80A0735CBCD4610B29D36367D924CA84`，日志中的连续块如下。
+[UP2-LOG-VERIFIED] UP2 样本密钥已省略，日志中的连续块如下。
 
 ```text
 6AB7C0132009B808A1B5FB6E672EB7BE
@@ -141,6 +147,8 @@
 
 ## 禁止操作 (Prohibited Operations)
 
-- [UP2-CODE-VERIFIED] **禁止写入 `151c0002`**。`JawboneDevice.reset()` 向它写入 `{0x00}` 以强制断开或重置。
-- [UP2-LOG-VERIFIED] **严禁写入 `151c3001`**。该特征属于 `OtaService`。
+- [LIVE-UP3-VERIFIED] 默认禁止写入 `151c0002`。唯一例外是用户明确授权解除旧配对后写入 `0x01`。CLI 要求显式指定 `control-unpair` 和 `--i-confirm-unpair`，普通连接失败不得自动触发解绑。
+
+- [UP2-CODE-VERIFIED] **禁止照搬 UP2 的 `151c0002` 重置写法**。`JawboneDevice.reset()` 向它写入 `{0x00}` 以强制断开或重置。
+- [UP2-LOG-VERIFIED] `151c3001` 属于 `OtaService`。**无条件禁止操作整个 OtaService（`151c3000/3001/3002`）**，仅可枚举元数据。
 - [UNVERIFIED-PENDING-APK] UP3 只读阶段跳过整个 `OTA` 服务的值读取，禁止任何写入、订阅、认证、重放、振动、模式切换、调速及升级，包括写入 `CCCD 0x2902`。
