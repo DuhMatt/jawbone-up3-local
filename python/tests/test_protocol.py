@@ -5,6 +5,20 @@ from up3_tool import protocol as p
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_protocol_version(self):
+        raw = bytes.fromhex("6F1F00002000")
+        expected = dict(protocol_id=8047, major=0, minor=32, matches_sparta_429=True, extra_hex="")
+        self.assertEqual(p.decode_protocol_version(raw), expected)
+        self.assertEqual(p.decode_payload(0, raw), dict(opcode=0, name="ProtocolVersion", **expected))
+        self.assertFalse(p.decode_protocol_version(bytes.fromhex("6F1F00001F00"))["matches_sparta_429"])
+        with self.assertRaises(ValueError):
+            p.decode_protocol_version(raw[:-1])
+
+    def test_up3_protocol_version(self):
+        payload = bytes.fromhex("6f1f00002906010100")
+        self.assertEqual(p.decode_protocol_version(payload), dict(
+            protocol_id=8047, major=0, minor=1577, matches_sparta_429=True, extra_hex="010100"))
+
     def test_control_datetime(self):
         self.assertTrue(p.decode_control_datetime(bytes(12))["is_unset"])
         data = struct.pack("<BBBBBBhi", 17, 22, 15, 12, 24, 0, 2026, 28800)

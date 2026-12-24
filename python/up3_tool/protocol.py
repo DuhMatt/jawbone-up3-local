@@ -46,6 +46,13 @@ def _unpack(fmt: str, data: bytes) -> tuple:
         raise ValueError(f"expected {struct.calcsize(fmt)} bytes, got {len(data)}") from exc
 
 
+def decode_protocol_version(payload: bytes) -> dict:
+    protocol_id, major, minor = _unpack("<HHH", payload[:6])
+    return dict(protocol_id=protocol_id, major=major, minor=minor,
+                matches_sparta_429=protocol_id == 8047 and major == 0 and minor >= 32,
+                extra_hex=payload[6:].hex())
+
+
 def decode_control_datetime(data: bytes) -> dict:
     hour, minute, second, month, day, pad, year, offset = _unpack("<BBBBBBhi", data)
     return dict(hour=hour, minute=minute, second=second, month=month, day=day,
@@ -101,6 +108,7 @@ def decode_tick_data(raw_64bit: int) -> dict:
 
 
 _DECODERS = {
+    0x00: decode_protocol_version,
     0x84: decode_battery_reading,
     0x32: decode_epoch_response,
     0x35: decode_epoch_response,

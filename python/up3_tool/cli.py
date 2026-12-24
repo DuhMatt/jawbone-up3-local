@@ -17,12 +17,15 @@ def main(argv=None):
     scan.add_argument("--timeout", type=float, default=10)
     scan.add_argument("--all", "--all-devices", dest="all_devices", action="store_true")
     inspect = commands.add_parser("inspect", help="inspect GATT, save under captures/")
-    target = inspect.add_mutually_exclusive_group(required=True)
-    target.add_argument("--address")
-    target.add_argument("--name")
-    inspect.add_argument("--timeout", type=float, default=15)
-    inspect.add_argument("--retries", type=int, default=3, help="total attempts including the first")
-    inspect.add_argument("--retry-delay", type=float, default=2.0, help="seconds between attempts")
+    version = commands.add_parser("probe-version", help="subscribe and write one ProtocolVersionRequest")
+    version.add_argument("--response-timeout", type=float, default=5.0)
+    for command in (inspect, version):
+        target = command.add_mutually_exclusive_group(required=True)
+        target.add_argument("--address")
+        target.add_argument("--name")
+        command.add_argument("--timeout", type=float, default=15)
+        command.add_argument("--retries", type=int, default=3, help="total attempts including the first")
+        command.add_argument("--retry-delay", type=float, default=2.0, help="seconds between attempts")
     inspect.add_argument("--read-private-readonly", action="store_true",
                          help="read known non-OTA Sparta characteristics")
     inspect.add_argument("--read-descriptors", action="store_true")
@@ -40,6 +43,12 @@ def main(argv=None):
             from .ble_probe import scan_devices, inspect_device
             operation = scan_devices if cmd == "scan" else inspect_device
             output = asyncio.run(operation(**args))
+        elif cmd == "probe-version":
+            from .sparta_probe import probe_protocol_version
+            output = asyncio.run(probe_protocol_version(**args))
+            if output["error"]:
+                print(json.dumps(output, indent=2))
+                return 1
         elif cmd == "parse-logs":
             output = [parse_logs(path) for path in args["files"]]
             folder = Path("captures")

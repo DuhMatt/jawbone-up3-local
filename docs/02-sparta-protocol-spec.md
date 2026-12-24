@@ -47,6 +47,14 @@
 
 [UP2-CODE-VERIFIED] 第 `k` 个续包（`k >= 1`）为 `[pkt_idx+k, payload[15+(k-1)*19 : 15+k*19]]`，不重复消息头。Java 示例仅实现一个续包。
 
+### Session #3（版本握手）
+
+[LIVE-UP3-VERIFIED] `StreamService` 经 `151c1001` 写入 `ProtocolVersionRequest (0x00)`，经 `151c1002` 的 `INDICATE` 收到 `ProtocolVersion`。实测 `000000fa00` → `00fe00fa096f1f00002906010100`。
+
+[LIVE-UP3-VERIFIED] 响应分为包序号 `00`、帧头 `fe 00 fa 09` 和 9 B 载荷。前 6 B 按 `<HHH` 解得 `8047, 0, 1577`，通过 4.29.0 版本检查。本次仅验证版本握手。
+
+[UNVERIFIED-PENDING-APK] 末尾 `010100` 的含义待核。
+
 ## BtleLink 操作码
 
 [APK-4.29.0-DECOMPILED] `jawbone-upopen-4.29.0.apk` 的解密流以 4 B 头部开头，依次为 `msg_type/g`、`status/h`、`counter/i`、`payload_len/j`。`Response` 偏移 4 对应 `frame.payload` 偏移 0。`swap=true` 字段按小端解码。
@@ -55,7 +63,7 @@
 
 | 操作码 | 消息 |
 |---|---|
-| `0x00` | `ProtocolVersion` |
+| `0x00` | [LIVE-UP3-VERIFIED] `ProtocolVersionRequest` → `ProtocolVersion`（实测响应类型 `0xFE`） |
 | `0x01` | `SetConnectionSpeed` |
 | `0x02` | `SpeedChangeComplete` |
 | `0x03` | `KeyExchangeRequest` |

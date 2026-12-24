@@ -70,3 +70,11 @@
 - [x] [LIVE-UP3-VERIFIED] 已读取可用的 DIS 字段，确认缺少 `0x2A27`。
 - [x] [LIVE-UP3-VERIFIED] 已读取 GAP 名称、外观和 PPCP。
 - [x] [LIVE-UP3-VERIFIED] 已读取 `151c0001`、`151c0002`、`151c1001`、`151c1002`、`151c1003`、`151c2001`、`151c2002` 的值。已跳过 OTA 值。
+
+## Session #3（2026-12-24，白名单版本探测）
+
+- [LIVE-UP3-VERIFIED] `C5:DB:80:4A:8D:A0` 首次即响应 `ProtocolVersionRequest (0x00)`。TX（`151c1001`）为 `000000fa00`，RX（`151c1002`）为 `00fe00fa096f1f00002906010100`。
+- [LIVE-UP3-VERIFIED] 响应头为 `seq=0x00, msg_type=0xFE (254), status=0x00 (OK), tx_counter=0xFA (250), payload_len=0x09 (9)`。
+- [LIVE-UP3-VERIFIED] `protocol_id=0x1F6F (8047), major=0, minor=0x0629 (1577)`，满足 `com.jawbone.upopen` 4.29.0 的版本条件（`minor >= 32`），`matches_sparta_429=True`。
+- [LIVE-UP3-VERIFIED] 探测结束时通过 `finally` 调用 `stop_notify`，尝试取消 `151c1002` 订阅。
+- [UNVERIFIED-PENDING-APK] 尾部 3 字节 `010100` 的含义待核，原样保留在 `extra_hex`。
