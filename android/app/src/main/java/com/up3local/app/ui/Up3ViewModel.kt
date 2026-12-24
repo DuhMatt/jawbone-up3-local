@@ -99,9 +99,12 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
             val message = when (e) {
                 is SecurityException -> "请授予蓝牙权限后重试"
-                is TimeoutCancellationException -> "操作超时，请检查手环并重试"
                 is UiFailure -> e.reason
-                else -> "${action}失败"
+                else -> {
+                    val detail = e.message?.takeUnless { it.isBlank() }
+                        ?.replace(Regex("[0-9a-fA-F]{32,}"), "[已隐藏]")?.take(60)
+                    "${action}失败：${e.javaClass.simpleName}" + (detail?.let { " ($it)" } ?: "")
+                }
             }
             state.update { it.copy(statusMessage = message, errorMessage = message) }
             runCatching { reload { insertLog(ProtocolEvent.FAILED) } }
@@ -119,7 +122,7 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
                     state.update { it.copy(isBusy = true, statusMessage = "正在$action", errorMessage = null) }
                     safely(action) {
                         block()
-                        state.update { it.copy(statusMessage = success) }
+                        state.update { if (it.errorMessage == null) it.copy(statusMessage = success) else it }
                     }
                 } finally {
                     activeJob = null
@@ -150,13 +153,14 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun resetSession() {
+    private fun resetSession(keepReadings: Boolean = false) {
         batteryJob?.cancel()
         batteryJob = null
         state.update {
             it.copy(connectedAddress = null, deviceInfo = null, protocolVersion = null,
-                isSecured = false, latestBattery = null, latestHeartRate = null,
-                epochs = emptyList(), ticks = emptyList(), pairingHintVisible = false)
+                isSecured = false, latestBattery = if (keepReadings) it.latestBattery else null,
+                latestHeartRate = null, epochs = if (keepReadings) it.epochs else emptyList(),
+                ticks = if (keepReadings) it.ticks else emptyList(), pairingHintVisible = false)
         }
     }
 
@@ -236,13 +240,12 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun connected() = state.value.connectedAddress ?: throw UiFailure("请先连接手环")
 
-    // SpartaBleClient closes its link when a request fails.
     private suspend fun <T> request(block: suspend SpartaBleClient.() -> T): T {
         connected()
         return try {
             client.block()
         } catch (e: Exception) {
-            resetSession()
+            if (!client.isConnected) resetSession(keepReadings = true)
             throw e
         }
     }
@@ -250,14 +253,18 @@ class Up3ViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshTelemetry() = perform("同步数据", "同步完成") { telemetry(connected()) }
 
     private suspend fun telemetry(address: String) {
-        val entries = request { queryEpochs() }.entries
-        state.update { it.copy(epochs = entries) }
-        reload { entries.forEach { insertEpoch(address, it) } }
-
-        val records = request { replayRecords(0L, Instant.now().epochSecond) }
-        state.update { it.copy(ticks = records) }
-        reload { records.forEach { insertTick(address, it) } }
-        readHeartRate(address)
+        safely("读取 Epoch") {
+            val entries = request { queryEpochs() }.entries
+            state.update { it.copy(epochs = entries) }
+            reload { entries.forEach { insertEpoch(address, it) } }
+        }
+        if (!client.isConnected) return
+        safely("读取 Tick") {
+            val records = request { replayRecords(0L, Instant.now().epochSecond) }
+            state.update { it.copy(ticks = records) }
+            reload { records.forEach { insertTick(address, it) } }
+        }
+        if (client.isConnected) safely("读取心率") { readHeartRate(address) }
     }
 
     private suspend fun readHeartRate(address: String) {

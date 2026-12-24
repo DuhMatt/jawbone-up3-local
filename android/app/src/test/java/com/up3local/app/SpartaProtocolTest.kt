@@ -11,6 +11,20 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class SpartaProtocolTest {
+    @Test fun replayResponseDecodesHeaderAndRecords() {
+        assertEquals(ReplayResponse(0, 0, emptyList()), decodeReplayResponse(byteArrayOf()))
+        val header = little(8).putInt(0).putInt(-1).array()
+        assertEquals(ReplayResponse(0, 0xffffffffL, emptyList()), decodeReplayResponse(header))
+
+        val payload = little(34).putInt(2).putInt(513)
+            .putShort(51).putShort(10).put(3).putLong(123L)
+            .putShort(55).putShort(20).put(4).putLong(456L).array()
+        val expected = ReplayResponse(2, 513, listOf(
+            TickRecord(51, 10, 3, 123L), TickRecord(55, 20, 4, 456L)
+        ))
+        assertEquals(expected, decodeReplayResponse(payload))
+    }
+
     @Test fun deviceSeedChain() {
         val log = generateSequence(File(".").canonicalFile) { it.parentFile }
             .map { File(it, "references/up2_hacking/vibrate_logs.txt") }

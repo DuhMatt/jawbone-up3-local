@@ -43,6 +43,7 @@ class SpartaBleClient(context: Context) {
     val logs: SharedFlow<String> = events.asSharedFlow()
     val latestBattery: StateFlow<BatteryReading?> = battery.asStateFlow()
     private var link: Link? = null
+    val isConnected: Boolean get() = link?.let { it.connected && it.txStream != null } == true
 
     fun scan(timeoutMs: Long = 8000L): Flow<List<DiscoveredDevice>> = callbackFlow<List<DiscoveredDevice>> {
         val scanner = checkNotNull(adapter.bluetoothLeScanner) { "Bluetooth unavailable" }
@@ -253,12 +254,26 @@ class SpartaBleClient(context: Context) {
         closeLink()
         battery.value = null
         val device = adapter.getRemoteDevice(address)
-        val session = Link()
-        try {
+        suspend fun openLink(): Link {
+            val session = Link()
             session.gatt = checkNotNull(device.connectGatt(app, false, session, BluetoothDevice.TRANSPORT_LE))
             link = session
+            withTimeout(20_000L) { session.completions.receive() }
+            if (!session.connected) throw Disconnected()
+            return session
+        }
+        try {
+            val session = try {
+                openLink()
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (e !is IOException && e !is IllegalStateException) throw e
+                if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                closeLink()
+                delay(600L)
+                openLink()
+            }
             with(session) {
-                withTimeout(20_000L) { completions.receive() }
                 events.tryEmit("CONNECTED")
                 operation { gatt.discoverServices() }
                 val info = DeviceInfo(
@@ -301,7 +316,7 @@ class SpartaBleClient(context: Context) {
             current.block().also { events.tryEmit("REQUEST_COMPLETE") }
         } catch (e: Throwable) {
             // A partial write or timeout leaves the stream position uncertain.
-            closeLink()
+            if (e is IOException || e is IllegalStateException || e is SecurityException) closeLink()
             throw e
         }
     }
@@ -313,7 +328,7 @@ class SpartaBleClient(context: Context) {
     suspend fun replayRecords(startSec: Long, endSec: Long, flag: Byte = 0): List<TickRecord> {
         require(startSec in 0L..0xffffffffL && endSec in startSec..0xffffffffL)
         val body = little(9).putInt(startSec.toInt()).putInt(endSec.toInt()).put(flag).array()
-        return execute { decodeTickRecords(request(0x34, body, 60_000L)) }
+        return execute { decodeReplayResponse(request(0x34, body, 30_000L)).records }
     }
 
     suspend fun queryHeartRate(): HeartRateResponse = execute {

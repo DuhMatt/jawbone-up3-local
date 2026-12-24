@@ -39,6 +39,16 @@ data class TickRecord(val timeSinceEpoch: Int, val epoch: Int, val durationSec: 
     val decoded get() = decodeTickData(rawTickData)
 }
 
+data class ReplayResponse(val recordCount: Long, val headerFieldE: Long, val records: List<TickRecord>)
+
+fun decodeReplayResponse(data: ByteArray): ReplayResponse {
+    if (data.isEmpty()) return ReplayResponse(0, 0, emptyList())
+    require(data.size >= 8) { "ReplayResponse too short: ${data.size}" }
+    val header = data.reader()
+    val end = 8 + (data.size - 8) / 13 * 13
+    return ReplayResponse(header.u32(), header.u32(), decodeTickRecords(data.copyOfRange(8, end)))
+}
+
 fun decodeTickRecords(data: ByteArray) = with(data.reader()) {
     require(data.size % 13 == 0)
     List(data.size / 13) { TickRecord(u16(), u16(), u8(), long) }
