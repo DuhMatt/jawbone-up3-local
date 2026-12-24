@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.UP3Local" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
