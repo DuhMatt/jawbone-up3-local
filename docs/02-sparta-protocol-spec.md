@@ -74,14 +74,14 @@
 | `0x00` | [LIVE-UP3-VERIFIED] `ProtocolVersionRequest` → `ProtocolVersion`（实测响应类型 `0xFE`） |
 | `0x01` | `SetConnectionSpeed` |
 | `0x02` | `SpeedChangeComplete` |
-| `0x03` | [LIVE-UP3-VERIFIED] `KeyExchangeRequest` → `0xFE`，状态 `0xFC (-4) = PAIR_TIMEOUT` |
-| `0x04` | `AuthenticateRequest` |
-| `0x05` | `Challenge` |
-| `0x06` | `SecureChannelRequest` |
+| `0x03` | [LIVE-UP3-VERIFIED] `KeyExchangeRequest`，Session #5 返回 `0xFC (-4) = PAIR_TIMEOUT`，Session #6 交换成功 |
+| `0x04` | [LIVE-UP3-VERIFIED] `AuthenticateRequest`，Session #6 认证响应成功 |
+| `0x05` | [LIVE-UP3-VERIFIED] `ChallengeRequest`，Session #6 挑战验证通过 |
+| `0x06` | [LIVE-UP3-VERIFIED] `SecureChannelRequest`，Session #6 加密通道建立成功 |
 | `0x31` | `TickResponse` |
 | `0x32` | `EpochResponse` |
 | `0x34` | `Replay` |
-| `0x35` | `Epoch` |
+| `0x35` | [LIVE-UP3-VERIFIED] `Epoch`，Session #6 解密得到 5 条记录 |
 | `0x36` | `ActivitySummary` |
 | `0x37` | `RealTimeSummaryStateRequest` |
 | `0x38` | `RecordRateRequest` |
@@ -91,14 +91,14 @@
 | `0x48` | `ReminderFiredResponse` |
 | `0x71` | `BeginWalkingNotification` |
 | `0x72` | `EndWalkingNotification` |
-| `0x84` | `BatteryReading` |
+| `0x84` | [LIVE-UP3-VERIFIED] `BatteryReading`，Session #6 解密主动上报得到 `4300 mV` |
 | `0x86` | `GetStageFirmwareInfoResponse` |
 | `0x87` | `OtaProgressResponse` |
 | `0xA1` | `HeartRateNotification` |
 | `0xC0` | `SyncVersionResponse` |
 | `0xC1` | `SyncVersionResponse` |
 | `0xC2` | `SettingsSyncVersionResponse` |
-| `0xC4` | `HeartRate` |
+| `0xC4` | [LIVE-UP3-VERIFIED] `HeartRate`，Session #6 响应解密成功，`valid=False` |
 | `0xC5` | `NfcIdResponse` |
 | `0xC6` | `StartTimerResponse` |
 | `0xC7` | `StopTimerResponse` |
@@ -116,6 +116,10 @@
 - [UP2-LOG-VERIFIED] 状态与配置记录包括 `BatteryReading`、`EpochResponse`、`UserModeRequest/Response`、`NfcIdRequest/Response`、`SetErrorCursor`、`GetStageFirmwareInfo/Response`。
 - [UP2-LOG-VERIFIED] 连接记录包括 `SetConnectionSpeedRequest/Response`、`SpeedChangeCompleteResponse`。
 - [UP2-CODE-VERIFIED] Java 的 `alertReq` 示例对应 `Alert/Vibrate (0x40, [0x04])`。[UNVERIFIED-PENDING-APK] 同名日志消息待核。
+
+## UP3 加密通道
+
+[LIVE-UP3-VERIFIED] [Session #6](04-live-device-observations.md#session-6full-encrypted-session-success) 完成密钥交换和双向认证。`SecuredStream` 使用 `AES-128-ECB` 单块运算生成 `OFB` 密钥流，成功发送加密查询并解密电池、Epoch 和心率数据。
 
 ## UP2 加密与黄金向量
 

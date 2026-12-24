@@ -105,3 +105,17 @@
 - [LIVE-UP3-VERIFIED] 与 Session #4 的客户端等待超时不同，本次手环对 `KeyExchangeRequest (0x03)` 明确返回 `01fefcfb00`，即 `seq=0x01, msg_type=0xFE, status=0xFC (-4), tx_counter=0xFB, payload_len=0x00`。
 - [APK-4.29.0-DECOMPILED] `SpartaDevice.java:1699–1700` 将 `transaction.c.c() == -4` 映射为 `PAIR_TIMEOUT`。
 - [UNVERIFIED-PENDING-LIVE] 响应符合手环已解除旧配对、等待轻触表面确认直至超时的解释。旧密钥是否已清除、轻触能否完成配对仍待验证。
+
+## Session #6（FULL ENCRYPTED SESSION SUCCESS）
+
+- [LIVE-UP3-VERIFIED] `2026-12-24T10:21:22Z`，`C5:DB:80:4A:8D:A0` 完成配对、双向认证和加密通道建立。用户在确认配对时看到三盏指示灯循环亮起。
+- [LIVE-UP3-VERIFIED] `stage="complete", error=null, key_exchanged=true, secured=true`。16 B 密钥已保存至 Git 忽略的本地文件 `secrets/up3_key.json`。
+- [LIVE-UP3-VERIFIED] `protocol_id=8047, major=0, minor=1577, matches_sparta_429=True, extra_hex="010100"`。
+
+### SecuredStream 解密结果
+
+| 消息 | 实测字段 |
+|---|---|
+| [LIVE-UP3-VERIFIED] `BatteryReading (0x84)` 主动上报 | `d_byte=1, e_byte=58, voltage_mv=4300`（4.300 V） |
+| [LIVE-UP3-VERIFIED] `Epoch (0x35)` | `count=5`。前四条 `field_d=40..43`，均为 `field_e=536896676, field_f=1`。末条 `field_d=44, field_e=0, field_f=1` |
+| [LIVE-UP3-VERIFIED] `HeartRate (0xC4)` | `status_byte=0, valid=False, bpm=0, timestamp=2260055177`。当时未佩戴、无活动测量，未取得有效心率 |
