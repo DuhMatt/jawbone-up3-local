@@ -97,3 +97,11 @@
 - A [UNVERIFIED-PENDING-LIVE] 使用 `session --allow-key-exchange --key-exchange-timeout 30` 重试，手环振动或闪灯时立即轻触表面。
 - B [UNVERIFIED-PENDING-LIVE] 若曾与已取得 root 权限的自有旧 Android 手机配对，可尝试从 `com.jawbone.upopen` 应用数据中找回原有 16 B 密钥，无需重置手环。
 - C [UNVERIFIED-PENDING-LIVE] 接上充电器，观察手环能否进入配对模式，不执行重置。
+
+## Session #5（2026-12-24，授权解绑与配对超时）
+
+- [LIVE-UP3-VERIFIED] `10:14:10Z` 经用户明确授权，对 `C5:DB:80:4A:8D:A0` 执行 `control-unpair`。写前 `before_hex="00"`，向 `151c0002` 写入 `0x01` 后收到确认（`write_ok=true`），随即断连，回读报 `after_error="BleakError: disconnected"`。
+- [LIVE-UP3-VERIFIED] `10:15:11Z` 再次执行 `session --allow-key-exchange`。`ProtocolVersionRequest (0x00)` 成功，版本为 `8047 / 0 / 1577`，`extra_hex="010100"`。
+- [LIVE-UP3-VERIFIED] 与 Session #4 的客户端等待超时不同，本次手环对 `KeyExchangeRequest (0x03)` 明确返回 `01fefcfb00`，即 `seq=0x01, msg_type=0xFE, status=0xFC (-4), tx_counter=0xFB, payload_len=0x00`。
+- [APK-4.29.0-DECOMPILED] `SpartaDevice.java:1699–1700` 将 `transaction.c.c() == -4` 映射为 `PAIR_TIMEOUT`。
+- [UNVERIFIED-PENDING-LIVE] 响应符合手环已解除旧配对、等待轻触表面确认直至超时的解释。旧密钥是否已清除、轻触能否完成配对仍待验证。

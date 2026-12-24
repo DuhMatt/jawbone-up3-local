@@ -27,7 +27,9 @@ def main(argv=None):
     session.add_argument("--listen-seconds", type=float, default=4.0)
     session.add_argument("--no-query-epoch", dest="query_epoch", action="store_false")
     session.add_argument("--no-query-hr", dest="query_hr", action="store_false")
-    for command in (inspect, version, session):
+    unpair = commands.add_parser("control-unpair", help="request removal of the existing UP3 pairing")
+    unpair.add_argument("--i-confirm-unpair", dest="confirm", action="store_true", required=True)
+    for command in (inspect, version, session, unpair):
         target = command.add_mutually_exclusive_group(required=True)
         target.add_argument("--address")
         target.add_argument("--name")
@@ -51,6 +53,11 @@ def main(argv=None):
             from .ble_probe import scan_devices, inspect_device
             operation = scan_devices if cmd == "scan" else inspect_device
             output = asyncio.run(operation(**args))
+        elif cmd == "control-unpair":
+            from .control_ops import control_unpair
+            output = asyncio.run(control_unpair(**args))
+            print(json.dumps(output, indent=2))
+            return 0 if output["write_ok"] and not output["error"] else 1
         elif cmd in ("probe-version", "session"):
             if cmd == "session":
                 from .sparta_session import connect_and_probe_session as operation

@@ -41,6 +41,14 @@
 - [LIVE-UP3-VERIFIED] `PPCP 0x2A04` 的首选间隔、从机延迟、监督超时依次为 `20–40 ms / 0 / 3000 ms`。
 - [APK-4.29.0-DECOMPILED] `Thorpe` 对应 UP3（`BandType(13)`，序列号末位为 `'7'`），`Spitz` 对应 UP2（`BandType(14)`），`Sky` 对应 UP4。`SpartaDevice.P()/Q()/R()` 仅对 `Thorpe` 和 `Sky` 启用 `HeartRateResponse`、`HeartRateNotification`。
 
+### Session #5（控制寄存器与配对超时）
+
+[LIVE-UP3-VERIFIED] 经用户授权，按 `ControlService.e()` 向 `151c0002` 写入 `0x01`。写前读值为 `00`，写入获确认，随后立即断连，回读报 `BleakError: disconnected`。此记录仅适用于该次授权操作。
+
+[LIVE-UP3-VERIFIED] 重连后，`KeyExchangeRequest (0x03)` 收到 `01 fe fc fb 00`。第三字节是状态 `0xFC`（有符号值 `-4`，`PAIR_TIMEOUT`），消息类型为 `0xFE`，计数器为 `0xFB`，载荷为空。
+
+[APK-4.29.0-DECOMPILED] `SpartaDevice.java:1699–1700` 在 `transaction.c.c() == -4` 时发出 `DeviceEvent.PAIR_TIMEOUT`。
+
 ## UP2 分帧
 
 [UP2-CODE-VERIFIED] `framing.py` 每包最多 20 字节，首包为 `[pkt_idx, msg_type, flag_g, proto_counter, payload_len, payload[:15]]`，`payload_len` 是完整载荷长度。
@@ -66,7 +74,7 @@
 | `0x00` | [LIVE-UP3-VERIFIED] `ProtocolVersionRequest` → `ProtocolVersion`（实测响应类型 `0xFE`） |
 | `0x01` | `SetConnectionSpeed` |
 | `0x02` | `SpeedChangeComplete` |
-| `0x03` | `KeyExchangeRequest` |
+| `0x03` | [LIVE-UP3-VERIFIED] `KeyExchangeRequest` → `0xFE`，状态 `0xFC (-4) = PAIR_TIMEOUT` |
 | `0x04` | `AuthenticateRequest` |
 | `0x05` | `Challenge` |
 | `0x06` | `SecureChannelRequest` |
